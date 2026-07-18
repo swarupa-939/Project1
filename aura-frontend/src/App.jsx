@@ -1,3 +1,4 @@
+//AuraGen Frontend Dashboard
 import React, { useState } from 'react';
 import { useTelemetry } from './useTelemetry';
 import DynamicRenderer from './DynamicRenderer';
