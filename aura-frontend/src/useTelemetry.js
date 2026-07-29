@@ -75,4 +75,5 @@ export const useTelemetry = (wsUrl) => {
       if (ws.current) ws.current.close();
     };
   }, [wsUrl]);
+  return ws;
 };
