@@ -11,6 +11,9 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@babel/core": "^8.0.1",
+    "@babel/parser": "^8.0.4",
+    "@babel/traverse": "^8.0.4",
     "@langchain/core": "^1.2.2",
     "@langchain/openai": "^1.5.5",
     "dotenv": "^17.4.2",
