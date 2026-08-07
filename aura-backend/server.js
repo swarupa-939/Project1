@@ -2,6 +2,7 @@ import { WebSocketServer } from 'ws';
 import * as parser from '@babel/parser';
 import _traverse from '@babel/traverse';
 const traverse = _traverse.default || _traverse;
+
 // Start server on port 8080 to meet telemetry hooks
 const wss = new WebSocketServer({ port: 8080 });
 
@@ -14,19 +15,24 @@ wss.on('connection', (ws) => {
     try {
       const data = JSON.parse(message);
       
+      // Capture context state sent from the frontend
+      const preservedState = data.preservedState || {};
+
       if (data.type === 'MOUSE_METRICS') {
         cognitiveFrictionBuffer.push(data.velocity);
         if (cognitiveFrictionBuffer.length > 50) cognitiveFrictionBuffer.shift();
         const avgVelocity = cognitiveFrictionBuffer.reduce((a, b) => a + b, 0) / cognitiveFrictionBuffer.length;
         
         if (avgVelocity > 5.0) { 
-          triggerLocalUIHealing(ws, "High cursor speed detected");
+          triggerLocalUIHealing(ws, "High cursor speed detected", preservedState);
         }
       }
 
-      if (data.type === 'CLICK_METRICS' && data.rageClicks >= 3) {
+      // Updated listener to support both CLICK_METRICS and TELEMETRY_EVENT
+      if ((data.type === 'CLICK_METRICS' && data.rageClicks >= 3) || (data.type === 'TELEMETRY_EVENT' && data.clicks >= 3)) {
         console.log('🚨 High Cognitive Friction Detected via Rage Clicks!');
-        triggerLocalUIHealing(ws, "Rage clicks detected");
+        console.log('📦 Retained Context Form State:', preservedState);
+        triggerLocalUIHealing(ws, "Rage clicks detected", preservedState);
       }
     } catch (e) {
       console.error("Error parsing message payload:", e.message);
@@ -73,33 +79,56 @@ function validateAndCompileAST(codeString) {
   }
 }
 
-function triggerLocalUIHealing(ws, reason) {
+function triggerLocalUIHealing(ws, reason, preservedState = {}) {
   console.log(`🤖 Local Simulation Engine Triggered: ${reason}. Sending optimized UI...`);
   
-  const mockReactComponent = `
-    <div style="padding: 24px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 1px solid #e5e7eb; margin-top: 16px; max-width: 380px; width: 100%; text-align: left;">
-      <div style="font-size: 20px; font-weight: 500; color: #000000; margin-bottom: 8px;">Simplified Portal</div>
-      <p style="color: #6b7280; margin: 0 0 16px 0;">We noticed some frustration. Here is a streamlined view.</p>
-      <div>
-        <span style="font-size: 14px; font-weight: bold; color: #2563eb;">Step 1 of 2: Confirmed</span>
+  try {
+    // Extract user details from preserved state context
+    const userName = preservedState.name || 'Valued User';
+    const userAmount = preservedState.amount || 'N/A';
+
+    // Week 3 Context-Aware Adaptive UI Component
+    const mockReactComponent = `
+      <div style="padding: 24px; background-color: #0f172a; border-radius: 12px; border: 1px solid #10b981; margin-top: 16px; max-width: 420px; width: 100%; text-align: left; color: #ffffff;">
+        <div style="font-size: 18px; font-weight: bold; color: #34d399; margin-bottom: 6px;">✨ Step-by-Step Wizard</div>
+        <p style="color: #94a3b8; font-size: 13px; margin: 0 0 14px 0;">
+          Welcome back, <strong>${userName}</strong>! We preserved your pending amount of <strong>${userAmount}</strong>.
+        </p>
+        <div style="padding: 12px; background-color: #1e293b; border-radius: 8px; border: 1px solid #334155; margin-bottom: 12px;">
+          <span style="font-size: 12px; color: #cbd5e1; font-weight: 600;">Step 1 of 2: Confirm Destination</span>
+        </div>
       </div>
-    </div>
-  `;
+    `;
 
-  const validationResult = validateAndCompileAST(mockReactComponent);
+    // AST Safety & Syntax Validation
+    const validationResult = validateAndCompileAST(mockReactComponent);
 
-  if (!validationResult.valid) {
-    console.error(`❌ UI Blocked! Reason: ${validationResult.error}`);
-    return;
-  }
+    if (!validationResult.valid) {
+      throw new Error(`AST Safety Check Failed: ${validationResult.error}`);
+    }
 
-  console.log(`✅ Code Check Passed: ${validationResult.message}`);
+    console.log(`✅ Code Check Passed: ${validationResult.message}`);
 
-  if (ws.readyState === 1) { // Check if WebSocket is open before sending
-    ws.send(JSON.stringify({ 
-      type: 'UI_MUTATION', 
-      code: mockReactComponent,
-      reason: reason 
-    }));
+    if (ws.readyState === 1) { // WebSocket.OPEN
+      ws.send(JSON.stringify({ 
+        status: 'success',
+        type: 'UI_OPTIMIZATION_PAYLOAD',
+        htmlSnippet: mockReactComponent,
+        code: mockReactComponent,
+        reason: reason 
+      }));
+    }
+  } catch (error) {
+    console.error("❌ LLM Generation or AST Compilation Failed:", error.message);
+
+    // Week 4 Fallback Handling
+    if (ws.readyState === 1) {
+      ws.send(JSON.stringify({
+        status: 'fallback',
+        type: 'UI_FALLBACK',
+        message: 'Code generation failed, using default step-by-step fallback schema.',
+        fallbackData: { useStaticWizard: true }
+      }));
+    }
   }
 }
