@@ -26,7 +26,8 @@ export default function App() {
     socket.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log('📡 Message from server:', data);
+        // Logs clean status line to prevent raw HTML string expansion in DevTools console
+        console.log('📡 Message from server:', data.type || data.status || 'Payload received');
       } catch (err) {
         console.error('Error parsing WebSocket message:', err);
       }
@@ -97,9 +98,7 @@ export default function App() {
         </span>
       </div>
 
-      <p style={{ color: '#666', fontSize: '14px', marginTop: '-10px' }}>
-        Contextual State Preservation & Animated UI Morphing
-      </p>
+      <p style={{ color: '#666', fontSize: '14px', marginTop: '-10px' }}></p>
 
       {/* Form Fields */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
@@ -127,7 +126,6 @@ export default function App() {
           />
         </div>
 
-        {/* Added missing Purpose input field corresponding to formData state */}
         <div>
           <label style={{ display: 'block', fontSize: '12px', marginBottom: '4px' }}>Transfer Purpose</label>
           <input
